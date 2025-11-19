@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  token-service:
+    build:
+      context: ./token-service
+      dockerfile: ../docker/Dockerfile.token-service
+    ports:
+      - "8080:8080"
+    environment:
+      - VAULT_ADDR=${VAULT_ADDR}
+      - VAULT_ROLE_ID=${TOKEN_SERVICE_ROLE_ID}
+      - VAULT_SECRET_ID=${TOKEN_SERVICE_SECRET_ID}
+      - PORT=8080
+    depends_on:
+      - token-manager
+    restart: unless-stopped
+
+  token-manager:
+    build:
+      context: ./token-manager
+      dockerfile: ../docker/Dockerfile.token-manager
+    ports:
+      - "8081:8081"
+    environment:
+      - VAULT_ADDR=${VAULT_ADDR}
+      - VAULT_ROLE_ID=${TOKEN_SERVICE_ROLE_ID}
+      - VAULT_SECRET_ID=${TOKEN_SERVICE_SECRET_ID}
+      - PORT=8081
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: ./examples/client-service
+      dockerfile: ../../docker/Dockerfile.client-service
+    ports:
+      - "8083:8083"
+    environment:
+      - VAULT_ADDR=${VAULT_ADDR}
+      - VAULT_ROLE_ID=${USER_SERVICE_ROLE_ID}
+      - VAULT_SECRET_ID=${USER_SERVICE_SECRET_ID}
+      - TOKEN_SERVICE_URL=http://token-service:8080
+      - ORDER_SERVICE_URL=http://order-service:8082
+      - PORT=8083
+    depends_on:
+      - token-service
+      - order-service
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: ./examples/server-service
+      dockerfile: ../../docker/Dockerfile.server-service
+    ports:
+      - "8082:8082"
+    environment:
+      - VAULT_ADDR=${VAULT_ADDR}
+      - VAULT_ROLE_ID=${ORDER_SERVICE_ROLE_ID}
+      - VAULT_SECRET_ID=${ORDER_SERVICE_SECRET_ID}
+      - PORT=8082
+    depends_on:
+      - token-service
+    restart: unless-stopped
+
+networks:
+  default:
+    name: vault-s2s-network

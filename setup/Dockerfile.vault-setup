@@ -1,0 +1,10 @@
+FROM hashicorp/vault:1.15.2
+
+RUN apk add --no-cache curl jq
+
+COPY vault-setup-local.sh /setup-vault.sh
+RUN chmod +x /setup-vault.sh
+
+WORKDIR /
+
+CMD ["/setup-vault.sh"]
